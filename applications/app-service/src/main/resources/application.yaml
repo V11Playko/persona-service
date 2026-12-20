@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8083
 spring:
   application:
     name: "PersonaService"
@@ -7,14 +7,11 @@ spring:
     add-properties: false
   profiles:
     include: null
-adapter:
-  restconsumer:
-    timeout: 5000
-    url: "http://localhost:8080"
+springdoc:
+  swagger-ui.path: "/v3/swagger-ui.html"
+  api-docs.path: "/v3/api-docs"
+  show-actuator: true
 management:
-  health:
-    circuitbreakers:
-      enabled: true
   endpoints:
     web:
       exposure:
@@ -23,30 +20,17 @@ management:
     health:
       probes:
         enabled: true
-resilience4j:
-  circuitbreaker:
-    instances:
-      testGet:
-        registerHealthIndicator: true
-        failureRateThreshold: 50
-        slowCallRateThreshold: 50
-        slowCallDurationThreshold: "2s"
-        permittedNumberOfCallsInHalfOpenState: 3
-        slidingWindowSize: 10
-        minimumNumberOfCalls: 10
-        waitDurationInOpenState: "10s"
-      testPost:
-        registerHealthIndicator: true
-        failureRateThreshold: 50
-        slowCallRateThreshold: 50
-        slowCallDurationThreshold: "2s"
-        permittedNumberOfCallsInHalfOpenState: 3
-        slidingWindowSize: 10
-        minimumNumberOfCalls: 10
-        waitDurationInOpenState: "10s"
-springdoc:
-  swagger-ui.path: "/v3/swagger-ui.html"
-  api-docs.path: "/v3/api-docs"
-  show-actuator: true
 cors:
-  allowed-origins: "http://localhost:4200,http://localhost:8080"
+  allowed-origins: "http://localhost:4200,http://localhost:8083"
+adapter:
+  restconsumer:
+    timeout: 5000
+    url: ${BOOTCAMP_SERVICE_URL:http://localhost:8082}
+adapters:
+  r2dbc:
+    url: ${DB_URL}
+    schema: ${DB_SCHEMA:public}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+jwt:
+  secret: ${JWT_SECRET}

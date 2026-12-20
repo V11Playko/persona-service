@@ -22,9 +22,7 @@ class PostgreSQLConnectionPoolTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        when(properties.host()).thenReturn("localhost");
-        when(properties.port()).thenReturn(5432);
-        when(properties.database()).thenReturn("dbName");
+        when(properties.url()).thenReturn("r2dbc:postgresql://localhost:5432/dbName");
         when(properties.schema()).thenReturn("schema");
         when(properties.username()).thenReturn("username");
         when(properties.password()).thenReturn("password");

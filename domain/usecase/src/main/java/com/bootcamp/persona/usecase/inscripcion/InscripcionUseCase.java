@@ -1,0 +1,107 @@
+package com.bootcamp.persona.usecase.inscripcion;
+
+import com.bootcamp.persona.model.bootcamp.PeriodoBootcamp;
+import com.bootcamp.persona.model.bootcamp.gateways.BootcampGateway;
+import com.bootcamp.persona.model.exception.BootcampNoExisteException;
+import com.bootcamp.persona.model.exception.BootcampsRepetidosException;
+import com.bootcamp.persona.model.exception.BootcampsRequeridosException;
+import com.bootcamp.persona.model.exception.ChoqueFechasException;
+import com.bootcamp.persona.model.exception.LimiteInscripcionesException;
+import com.bootcamp.persona.model.exception.PersonaNoExisteException;
+import com.bootcamp.persona.model.exception.YaInscritoException;
+import com.bootcamp.persona.model.inscripcion.Inscripcion;
+import com.bootcamp.persona.model.inscripcion.gateways.InscripcionRepository;
+import com.bootcamp.persona.model.persona.Persona;
+import com.bootcamp.persona.model.persona.gateways.PersonaRepository;
+import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@RequiredArgsConstructor
+public class InscripcionUseCase {
+
+    private static final int MAX_INSCRIPCIONES = 5;
+
+    private final PersonaRepository personaRepository;
+    private final InscripcionRepository inscripcionRepository;
+    private final BootcampGateway bootcampGateway;
+
+    // HU07: inscribe a la persona en uno o varios bootcamps
+    public Mono<Void> inscribir(String correo, List<Long> idsBootcamp) {
+        return Mono.fromCallable(() -> validarLista(idsBootcamp))
+                .flatMap(ids -> buscarPersona(correo)
+                        .flatMap(persona -> inscripcionRepository.findIdsBootcampByPersona(persona.getId())
+                                .collectList()
+                                .flatMap(actuales -> validarEInscribir(persona, actuales, ids))));
+    }
+
+    // Bootcamps en los que la persona esta inscrita
+    public Mono<List<Long>> consultar(String correo) {
+        return buscarPersona(correo)
+                .flatMap(persona -> inscripcionRepository.findIdsBootcampByPersona(persona.getId()).collectList());
+    }
+
+    private Mono<Void> validarEInscribir(Persona persona, List<Long> actuales, List<Long> nuevos) {
+        if (nuevos.stream().anyMatch(actuales::contains)) {
+            return Mono.error(new YaInscritoException());
+        }
+        if (actuales.size() + nuevos.size() > MAX_INSCRIPCIONES) {
+            return Mono.error(new LimiteInscripcionesException());
+        }
+        List<Long> todos = new ArrayList<>(actuales);
+        todos.addAll(nuevos);
+        return bootcampGateway.consultarPeriodos(todos)
+                .collectList()
+                .flatMap(periodos -> {
+                    if (!existenTodos(periodos, nuevos)) {
+                        return Mono.error(new BootcampNoExisteException());
+                    }
+                    if (hayChoque(periodos)) {
+                        return Mono.error(new ChoqueFechasException());
+                    }
+                    List<Inscripcion> inscripciones = nuevos.stream()
+                            .map(idBootcamp -> Inscripcion.builder()
+                                    .idPersona(persona.getId())
+                                    .idBootcamp(idBootcamp)
+                                    .build())
+                            .toList();
+                    return inscripcionRepository.saveAll(inscripciones);
+                });
+    }
+
+    private Mono<Persona> buscarPersona(String correo) {
+        return personaRepository.findByCorreo(correo)
+                .switchIfEmpty(Mono.error(new PersonaNoExisteException()));
+    }
+
+    private List<Long> validarLista(List<Long> idsBootcamp) {
+        if (idsBootcamp == null || idsBootcamp.isEmpty()) {
+            throw new BootcampsRequeridosException();
+        }
+        if (idsBootcamp.stream().distinct().count() != idsBootcamp.size()) {
+            throw new BootcampsRepetidosException();
+        }
+        return idsBootcamp;
+    }
+
+    private boolean existenTodos(List<PeriodoBootcamp> periodos, List<Long> idsNuevos) {
+        List<Long> encontrados = periodos.stream().map(PeriodoBootcamp::getIdBootcamp).toList();
+        return encontrados.containsAll(idsNuevos);
+    }
+
+    // Ordenados por fecha de inicio, basta comparar cada bootcamp con el siguiente
+    private boolean hayChoque(List<PeriodoBootcamp> periodos) {
+        List<PeriodoBootcamp> ordenados = periodos.stream()
+                .sorted(Comparator.comparing(PeriodoBootcamp::getInicio))
+                .toList();
+        for (int i = 1; i < ordenados.size(); i++) {
+            if (ordenados.get(i).getInicio().isBefore(ordenados.get(i - 1).fin())) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
