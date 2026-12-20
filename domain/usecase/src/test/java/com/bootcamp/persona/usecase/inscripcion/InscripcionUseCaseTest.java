@@ -14,6 +14,7 @@ import com.bootcamp.persona.model.inscripcion.Inscripcion;
 import com.bootcamp.persona.model.inscripcion.gateways.InscripcionRepository;
 import com.bootcamp.persona.model.persona.Persona;
 import com.bootcamp.persona.model.persona.gateways.PersonaRepository;
+import com.bootcamp.persona.model.reporte.gateways.ReporteGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -30,7 +31,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,6 +50,9 @@ class InscripcionUseCaseTest {
 
     @Mock
     private BootcampGateway bootcampGateway;
+
+    @Mock
+    private ReporteGateway reporteGateway;
 
     @Captor
     private ArgumentCaptor<List<Inscripcion>> inscripcionesCaptor;
@@ -79,6 +85,63 @@ class InscripcionUseCaseTest {
         verify(inscripcionRepository).saveAll(inscripcionesCaptor.capture());
         assertEquals(List.of(2L, 3L), inscripcionesCaptor.getValue().stream().map(Inscripcion::getIdBootcamp).toList());
         assertEquals(7L, inscripcionesCaptor.getValue().get(0).getIdPersona());
+    }
+
+    @Test
+    void inscribir_deberiaInformarAlReporteElTotalDeCadaBootcamp() {
+        personaConInscritos();
+        when(bootcampGateway.consultarPeriodos(List.of(1L, 2L))).thenReturn(Flux.just(
+                periodo(1L, "2027-01-01", 30), periodo(2L, "2027-03-01", 30)));
+        when(inscripcionRepository.saveAll(any())).thenReturn(Mono.empty());
+        when(inscripcionRepository.countByIdBootcamp(1L)).thenReturn(Mono.just(4L));
+        when(inscripcionRepository.countByIdBootcamp(2L)).thenReturn(Mono.just(1L));
+        when(reporteGateway.actualizarPersonas(any(), anyInt())).thenReturn(Mono.empty());
+
+        StepVerifier.create(inscripcionUseCase.inscribir(CORREO, List.of(1L, 2L))).verifyComplete();
+
+        verify(reporteGateway, timeout(2000)).actualizarPersonas(1L, 4);
+        verify(reporteGateway, timeout(2000)).actualizarPersonas(2L, 1);
+    }
+
+    @Test
+    void inscribir_deberiaResponder_aunqueElReporteFalle() {
+        personaConInscritos();
+        when(bootcampGateway.consultarPeriodos(List.of(1L))).thenReturn(Flux.just(periodo(1L, "2027-01-01", 30)));
+        when(inscripcionRepository.saveAll(any())).thenReturn(Mono.empty());
+        when(inscripcionRepository.countByIdBootcamp(1L)).thenReturn(Mono.just(1L));
+        when(reporteGateway.actualizarPersonas(1L, 1)).thenReturn(Mono.error(new IllegalStateException("reporte caido")));
+
+        StepVerifier.create(inscripcionUseCase.inscribir(CORREO, List.of(1L))).verifyComplete();
+
+        verify(reporteGateway, timeout(2000)).actualizarPersonas(1L, 1);
+    }
+
+    @Test
+    void inscribir_deberiaResponder_aunqueElReporteNuncaTermine() {
+        personaConInscritos();
+        when(bootcampGateway.consultarPeriodos(List.of(1L))).thenReturn(Flux.just(periodo(1L, "2027-01-01", 30)));
+        when(inscripcionRepository.saveAll(any())).thenReturn(Mono.empty());
+        when(inscripcionRepository.countByIdBootcamp(1L)).thenReturn(Mono.just(1L));
+        when(reporteGateway.actualizarPersonas(1L, 1)).thenReturn(Mono.never());
+
+        StepVerifier.create(inscripcionUseCase.inscribir(CORREO, List.of(1L)))
+                .expectComplete()
+                .verify(java.time.Duration.ofSeconds(2));
+
+        verify(reporteGateway, timeout(2000)).actualizarPersonas(1L, 1);
+    }
+
+    @Test
+    void inscribir_noDeberiaInformarAlReporte_cuandoHayChoque() {
+        personaConInscritos();
+        when(bootcampGateway.consultarPeriodos(List.of(1L, 2L))).thenReturn(Flux.just(
+                periodo(1L, "2027-01-01", 30), periodo(2L, "2027-01-30", 30)));
+
+        StepVerifier.create(inscripcionUseCase.inscribir(CORREO, List.of(1L, 2L)))
+                .expectError(ChoqueFechasException.class)
+                .verify();
+
+        verify(reporteGateway, never()).actualizarPersonas(any(), anyInt());
     }
 
     @Test

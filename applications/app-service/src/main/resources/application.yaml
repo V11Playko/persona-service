@@ -26,6 +26,8 @@ adapter:
   restconsumer:
     timeout: 5000
     url: ${BOOTCAMP_SERVICE_URL:http://localhost:8082}
+  reporte:
+    url: ${REPORTE_SERVICE_URL:http://localhost:8084}
 adapters:
   r2dbc:
     url: ${DB_URL}

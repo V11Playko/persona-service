@@ -4,6 +4,7 @@ import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.handler.timeout.WriteTimeoutHandler;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -34,9 +35,21 @@ public class RestConsumerConfig {
     }
 
     @Bean
+    @Primary
     public WebClient getWebClient(WebClient.Builder builder) {
         return builder
             .baseUrl(url)
+            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            .clientConnector(getClientHttpConnector())
+            .filter(reenviarToken())
+            .build();
+    }
+
+    @Bean("reporteWebClient")
+    public WebClient getReporteWebClient(WebClient.Builder builder,
+                                         @Value("${adapter.reporte.url}") String reporteUrl) {
+        return builder
+            .baseUrl(reporteUrl)
             .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
             .clientConnector(getClientHttpConnector())
             .filter(reenviarToken())

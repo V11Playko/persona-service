@@ -30,6 +30,11 @@ public class InscripcionRepositoryAdapter extends ReactiveAdapterOperations<Insc
         return repository.findByIdPersona(idPersona).map(InscripcionEntity::getIdBootcamp);
     }
 
+    @Override
+    public Mono<Long> countByIdBootcamp(Long idBootcamp) {
+        return repository.countByIdBootcamp(idBootcamp);
+    }
+
     // En una transaccion: si falla una inscripcion no queda ninguna guardada
     @Override
     public Mono<Void> saveAll(List<Inscripcion> inscripciones) {

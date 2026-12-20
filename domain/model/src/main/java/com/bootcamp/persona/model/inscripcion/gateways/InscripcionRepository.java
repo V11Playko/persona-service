@@ -12,4 +12,7 @@ public interface InscripcionRepository {
 
     // Guarda todas las inscripciones o ninguna
     Mono<Void> saveAll(List<Inscripcion> inscripciones);
+
+    // Total de personas inscritas en el bootcamp
+    Mono<Long> countByIdBootcamp(Long idBootcamp);
 }

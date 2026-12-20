@@ -13,8 +13,12 @@ import com.bootcamp.persona.model.inscripcion.Inscripcion;
 import com.bootcamp.persona.model.inscripcion.gateways.InscripcionRepository;
 import com.bootcamp.persona.model.persona.Persona;
 import com.bootcamp.persona.model.persona.gateways.PersonaRepository;
+import com.bootcamp.persona.model.reporte.gateways.ReporteGateway;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
+import reactor.util.context.ContextView;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,6 +32,7 @@ public class InscripcionUseCase {
     private final PersonaRepository personaRepository;
     private final InscripcionRepository inscripcionRepository;
     private final BootcampGateway bootcampGateway;
+    private final ReporteGateway reporteGateway;
 
     // HU07: inscribe a la persona en uno o varios bootcamps
     public Mono<Void> inscribir(String correo, List<Long> idsBootcamp) {
@@ -68,8 +73,24 @@ public class InscripcionUseCase {
                                     .idBootcamp(idBootcamp)
                                     .build())
                             .toList();
-                    return inscripcionRepository.saveAll(inscripciones);
+                    return inscripcionRepository.saveAll(inscripciones)
+                            .then(Mono.<Void>deferContextual(contexto -> {
+                                actualizarReportesEnSegundoPlano(nuevos, contexto);
+                                return Mono.empty();
+                            }));
                 });
+    }
+
+    // HU08: se informa el total de inscritos de cada bootcamp en otro hilo; si falla, la inscripcion no se afecta
+    private void actualizarReportesEnSegundoPlano(List<Long> idsBootcamp, ContextView contexto) {
+        Flux.fromIterable(idsBootcamp)
+                .concatMap(id -> inscripcionRepository.countByIdBootcamp(id)
+                        .flatMap(total -> reporteGateway.actualizarPersonas(id, total.intValue()))
+                        .onErrorResume(error -> Mono.empty()))
+                .onErrorResume(error -> Flux.empty())
+                .contextWrite(contexto)
+                .subscribeOn(Schedulers.boundedElastic())
+                .subscribe();
     }
 
     private Mono<Persona> buscarPersona(String correo) {
