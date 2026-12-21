@@ -88,13 +88,9 @@ public class GlobalExceptionHandler implements WebExceptionHandler {
             default -> {
                 log.error("Error no controlado en {} {}", exchange.getRequest().getMethod(),
                         exchange.getRequest().getURI().getPath(), error);
-                yield respuesta(HttpStatus.INTERNAL_SERVER_ERROR, ERROR_INTERNO_MESSAGE + ": " + detalle(error));
+                yield respuesta(HttpStatus.INTERNAL_SERVER_ERROR, ERROR_INTERNO_MESSAGE);
             }
         };
-    }
-
-    private String detalle(Throwable error) {
-        return error.getClass().getSimpleName() + " - " + error.getMessage();
     }
 
     private ErrorResponseDto respuesta(HttpStatus status, String message) {

@@ -261,12 +261,26 @@ class InscripcionUseCaseTest {
     @Test
     void inscribir_deberiaFallar_cuandoSuperaElMaximoDeCincoBootcamps() {
         personaConInscritos(1L, 2L, 3L, 4L);
+        when(bootcampGateway.consultarPeriodos(List.of(1L, 2L, 3L, 4L, 5L, 6L))).thenReturn(Flux.just(
+                periodo(1L, "2027-01-01", 10), periodo(2L, "2027-02-01", 10), periodo(3L, "2027-03-01", 10),
+                periodo(4L, "2027-04-01", 10), periodo(5L, "2027-05-01", 10), periodo(6L, "2027-06-01", 10)));
 
         StepVerifier.create(inscripcionUseCase.inscribir(CORREO, List.of(5L, 6L)))
                 .expectError(LimiteInscripcionesException.class)
                 .verify();
 
-        verify(bootcampGateway, never()).consultarPeriodos(any());
+        verify(inscripcionRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void inscribir_noDeberiaContarLosBootcampsEliminadosParaElMaximo() {
+        personaConInscritos(1L, 2L, 3L, 4L, 5L);
+        when(bootcampGateway.consultarPeriodos(List.of(1L, 2L, 3L, 4L, 5L, 6L))).thenReturn(Flux.just(
+                periodo(1L, "2027-01-01", 10), periodo(2L, "2027-02-01", 10), periodo(3L, "2027-03-01", 10),
+                periodo(4L, "2027-04-01", 10), periodo(6L, "2027-06-01", 10)));
+        when(inscripcionRepository.saveAll(any())).thenReturn(Mono.empty());
+
+        StepVerifier.create(inscripcionUseCase.inscribir(CORREO, List.of(6L))).verifyComplete();
     }
 
     @Test

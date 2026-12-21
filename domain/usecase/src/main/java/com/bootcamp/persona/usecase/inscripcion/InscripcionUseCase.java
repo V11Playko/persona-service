@@ -81,9 +81,6 @@ public class InscripcionUseCase {
         if (nuevos.stream().anyMatch(actuales::contains)) {
             return Mono.error(new YaInscritoException());
         }
-        if (actuales.size() + nuevos.size() > MAX_INSCRIPCIONES) {
-            return Mono.error(new LimiteInscripcionesException());
-        }
         List<Long> todos = new ArrayList<>(actuales);
         todos.addAll(nuevos);
         return bootcampGateway.consultarPeriodos(todos)
@@ -91,6 +88,10 @@ public class InscripcionUseCase {
                 .flatMap(periodos -> {
                     if (!existenTodos(periodos, nuevos)) {
                         return Mono.error(new BootcampNoExisteException());
+                    }
+                    // Solo cuentan los bootcamps que todavia existen, los eliminados no vuelven en periodos
+                    if (periodos.size() > MAX_INSCRIPCIONES) {
+                        return Mono.error(new LimiteInscripcionesException());
                     }
                     if (hayChoque(periodos)) {
                         return Mono.error(new ChoqueFechasException());
