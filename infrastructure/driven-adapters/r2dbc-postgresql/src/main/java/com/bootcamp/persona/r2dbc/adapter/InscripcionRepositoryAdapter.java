@@ -52,7 +52,6 @@ public class InscripcionRepositoryAdapter extends ReactiveAdapterOperations<Insc
         return repository.findByIdBootcamp(idBootcamp).map(InscripcionEntity::getIdPersona);
     }
 
-    // En una transaccion: si falla una inscripcion no queda ninguna guardada
     @Override
     public Mono<Void> saveAll(List<Inscripcion> inscripciones) {
         return transactionalOperator.transactional(saveAllEntities(Flux.fromIterable(inscripciones)).then());

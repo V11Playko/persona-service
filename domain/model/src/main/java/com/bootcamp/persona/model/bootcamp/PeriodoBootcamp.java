@@ -5,7 +5,6 @@ import lombok.Getter;
 
 import java.time.LocalDate;
 
-// Dias que ocupa un bootcamp: desde la fecha de lanzamiento, durante "duracion" dias
 @Getter
 @AllArgsConstructor
 public class PeriodoBootcamp {

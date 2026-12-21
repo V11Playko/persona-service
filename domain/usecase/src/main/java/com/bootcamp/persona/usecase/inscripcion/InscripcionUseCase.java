@@ -38,7 +38,6 @@ public class InscripcionUseCase {
     private final BootcampGateway bootcampGateway;
     private final ReporteGateway reporteGateway;
 
-    // HU07: inscribe a la persona en uno o varios bootcamps
     public Mono<Void> inscribir(String correo, List<Long> idsBootcamp) {
         return Mono.fromCallable(() -> validarLista(idsBootcamp))
                 .flatMap(ids -> buscarPersona(correo)
@@ -47,13 +46,11 @@ public class InscripcionUseCase {
                                 .flatMap(actuales -> validarEInscribir(persona, actuales, ids))));
     }
 
-    // Bootcamps en los que la persona esta inscrita
     public Mono<List<Long>> consultar(String correo) {
         return buscarPersona(correo)
                 .flatMap(persona -> inscripcionRepository.findIdsBootcampByPersona(persona.getId()).collectList());
     }
 
-    // HU09: bootcamp con mas personas inscritas, ignorando los que ya fueron eliminados
     public Mono<BootcampInscritos> consultarMasInscrito() {
         return inscripcionRepository.contarPorBootcamp()
                 .collectList()
@@ -112,7 +109,7 @@ public class InscripcionUseCase {
                 });
     }
 
-    // HU08: se informa el total de inscritos de cada bootcamp en otro hilo; si falla, la inscripcion no se afecta
+    // En segundo plano: si el reporte falla, la inscripcion no se afecta
     private void actualizarReportesEnSegundoPlano(List<Long> idsBootcamp, ContextView contexto) {
         Flux.fromIterable(idsBootcamp)
                 .concatMap(id -> inscripcionRepository.countByIdBootcamp(id)

@@ -52,7 +52,6 @@ public class PersonaHandler {
                 .flatMap(respuesta -> ServerResponse.ok().bodyValue(respuesta));
     }
 
-    // HU09: solo ADMIN
     public Mono<ServerResponse> consultarBootcampMasInscrito(ServerRequest serverRequest) {
         return inscripcionUseCase.consultarMasInscrito()
                 .map(inscritosResponseMapper::toResponse)

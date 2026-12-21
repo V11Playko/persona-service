@@ -13,7 +13,6 @@ public class PersonaUseCase {
 
     private final PersonaRepository personaRepository;
 
-    // HU07: la persona completa su perfil (el correo sale de su token)
     public Mono<Persona> registrar(Persona persona) {
         return Mono.fromCallable(() -> validar(persona))
                 .flatMap(valida -> personaRepository.findByCorreo(valida.getCorreo())
