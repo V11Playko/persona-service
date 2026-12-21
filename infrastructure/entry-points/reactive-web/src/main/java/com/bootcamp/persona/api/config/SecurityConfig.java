@@ -23,6 +23,7 @@ import java.util.Base64;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private static final String ADMIN = "ADMIN";
     private static final String PERSONA = "PERSONA";
 
     private final SecurityErrorHandlers securityErrorHandlers;
@@ -38,6 +39,7 @@ public class SecurityConfig {
                         .pathMatchers("/v3/**", "/swagger-ui/**", "/webjars/**", "/actuator/health/**").permitAll()
                         .pathMatchers(HttpMethod.POST, Constants.PERSONAS_PATH, Constants.PERSONAS_BOOTCAMPS_PATH).hasRole(PERSONA)
                         .pathMatchers(HttpMethod.GET, Constants.PERSONAS_BOOTCAMPS_PATH).hasRole(PERSONA)
+                        .pathMatchers(HttpMethod.GET, Constants.PERSONAS_MAS_INSCRITO_PATH).hasRole(ADMIN)
                         .anyExchange().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(securityErrorHandlers)

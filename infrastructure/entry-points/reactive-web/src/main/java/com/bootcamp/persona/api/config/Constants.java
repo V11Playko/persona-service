@@ -7,6 +7,7 @@ public final class Constants {
 
     public static final String PERSONAS_PATH = "/api/v1/personas";
     public static final String PERSONAS_BOOTCAMPS_PATH = PERSONAS_PATH + "/bootcamps";
+    public static final String PERSONAS_MAS_INSCRITO_PATH = PERSONAS_BOOTCAMPS_PATH + "/mas-inscrito";
     public static final String CLAIM_EMAIL = "email";
 
     public static final String NOMBRE_OBLIGATORIO_MESSAGE = "El nombre de la persona es obligatorio";
@@ -20,6 +21,7 @@ public final class Constants {
     public static final String CHOQUE_FECHAS_MESSAGE = "Los bootcamps coinciden en fecha y duracion";
     public static final String BOOTCAMP_NO_EXISTE_MESSAGE = "Uno o mas bootcamps no existen";
     public static final String BOOTCAMP_SERVICIO_NO_DISPONIBLE_MESSAGE = "El servicio de bootcamps no esta disponible";
+    public static final String SIN_INSCRIPCIONES_MESSAGE = "No hay bootcamps con personas inscritas";
     public static final String NO_AUTENTICADO_MESSAGE = "Token ausente, invalido o vencido";
     public static final String SIN_PERMISOS_MESSAGE = "No tiene permisos para esta operacion";
     public static final String PETICION_INVALIDA_MESSAGE = "La peticion no es valida";

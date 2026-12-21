@@ -11,6 +11,7 @@ import com.bootcamp.persona.model.exception.LimiteInscripcionesException;
 import com.bootcamp.persona.model.exception.NombrePersonaObligatorioException;
 import com.bootcamp.persona.model.exception.PersonaNoExisteException;
 import com.bootcamp.persona.model.exception.PersonaYaExisteException;
+import com.bootcamp.persona.model.exception.SinInscripcionesException;
 import com.bootcamp.persona.model.exception.YaInscritoException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
@@ -40,6 +41,7 @@ import static com.bootcamp.persona.api.config.Constants.NOMBRE_OBLIGATORIO_MESSA
 import static com.bootcamp.persona.api.config.Constants.PERSONA_NO_EXISTE_MESSAGE;
 import static com.bootcamp.persona.api.config.Constants.PERSONA_YA_EXISTE_MESSAGE;
 import static com.bootcamp.persona.api.config.Constants.PETICION_INVALIDA_MESSAGE;
+import static com.bootcamp.persona.api.config.Constants.SIN_INSCRIPCIONES_MESSAGE;
 import static com.bootcamp.persona.api.config.Constants.YA_INSCRITO_MESSAGE;
 
 @Slf4j
@@ -74,6 +76,7 @@ public class GlobalExceptionHandler implements WebExceptionHandler {
             case BootcampsRepetidosException e -> respuesta(HttpStatus.BAD_REQUEST, BOOTCAMPS_REPETIDOS_MESSAGE);
             case PersonaNoExisteException e -> respuesta(HttpStatus.NOT_FOUND, PERSONA_NO_EXISTE_MESSAGE);
             case BootcampNoExisteException e -> respuesta(HttpStatus.NOT_FOUND, BOOTCAMP_NO_EXISTE_MESSAGE);
+            case SinInscripcionesException e -> respuesta(HttpStatus.NOT_FOUND, SIN_INSCRIPCIONES_MESSAGE);
             case PersonaYaExisteException e -> respuesta(HttpStatus.CONFLICT, PERSONA_YA_EXISTE_MESSAGE);
             case YaInscritoException e -> respuesta(HttpStatus.CONFLICT, YA_INSCRITO_MESSAGE);
             case LimiteInscripcionesException e -> respuesta(HttpStatus.CONFLICT, LIMITE_INSCRIPCIONES_MESSAGE);

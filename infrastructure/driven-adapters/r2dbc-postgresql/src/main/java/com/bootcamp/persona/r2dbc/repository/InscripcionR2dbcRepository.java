@@ -11,5 +11,7 @@ public interface InscripcionR2dbcRepository extends ReactiveCrudRepository<Inscr
 
     Flux<InscripcionEntity> findByIdPersona(Long idPersona);
 
+    Flux<InscripcionEntity> findByIdBootcamp(Long idBootcamp);
+
     Mono<Long> countByIdBootcamp(Long idBootcamp);
 }

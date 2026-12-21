@@ -9,7 +9,10 @@ import com.bootcamp.persona.r2dbc.repository.PersonaR2dbcRepository;
 import org.reactivecommons.utils.ObjectMapper;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
 
 @Repository
 public class PersonaRepositoryAdapter extends ReactiveAdapterOperations<Persona, PersonaEntity, Long, PersonaR2dbcRepository>
@@ -24,6 +27,11 @@ public class PersonaRepositoryAdapter extends ReactiveAdapterOperations<Persona,
     public Mono<Persona> save(Persona persona) {
         return super.save(persona)
                 .onErrorMap(DuplicateKeyException.class, error -> new PersonaYaExisteException());
+    }
+
+    @Override
+    public Flux<Persona> findAllByIds(List<Long> ids) {
+        return repository.findAllById(ids).map(this::toEntity);
     }
 
     @Override

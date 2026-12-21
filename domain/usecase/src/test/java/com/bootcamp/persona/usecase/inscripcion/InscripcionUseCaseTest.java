@@ -10,6 +10,8 @@ import com.bootcamp.persona.model.exception.ChoqueFechasException;
 import com.bootcamp.persona.model.exception.LimiteInscripcionesException;
 import com.bootcamp.persona.model.exception.PersonaNoExisteException;
 import com.bootcamp.persona.model.exception.YaInscritoException;
+import com.bootcamp.persona.model.exception.SinInscripcionesException;
+import com.bootcamp.persona.model.inscripcion.ConteoBootcamp;
 import com.bootcamp.persona.model.inscripcion.Inscripcion;
 import com.bootcamp.persona.model.inscripcion.gateways.InscripcionRepository;
 import com.bootcamp.persona.model.persona.Persona;
@@ -142,6 +144,70 @@ class InscripcionUseCaseTest {
                 .verify();
 
         verify(reporteGateway, never()).actualizarPersonas(any(), anyInt());
+    }
+
+    @Test
+    void consultarMasInscrito_deberiaRetornarElBootcampConMasPersonasYSusPersonas() {
+        when(inscripcionRepository.contarPorBootcamp()).thenReturn(Flux.just(
+                new ConteoBootcamp(2L, 2L), new ConteoBootcamp(1L, 1L)));
+        when(bootcampGateway.consultarPeriodos(List.of(2L, 1L))).thenReturn(Flux.just(
+                periodo(1L, "2027-01-01", 30), periodo(2L, "2027-03-01", 30)));
+        when(inscripcionRepository.findIdsPersonaByBootcamp(2L)).thenReturn(Flux.just(7L, 8L));
+        when(personaRepository.findAllByIds(List.of(7L, 8L))).thenReturn(Flux.just(
+                persona(), Persona.builder().id(8L).nombre("Luis").correo("luis@correo.com").edad(30).build()));
+
+        StepVerifier.create(inscripcionUseCase.consultarMasInscrito())
+                .assertNext(resultado -> {
+                    assertEquals(2L, resultado.getIdBootcamp());
+                    assertEquals(List.of("ana@correo.com", "luis@correo.com"),
+                            resultado.getPersonas().stream().map(Persona::getCorreo).toList());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void consultarMasInscrito_deberiaSaltarElBootcampEliminado() {
+        when(inscripcionRepository.contarPorBootcamp()).thenReturn(Flux.just(
+                new ConteoBootcamp(5L, 9L), new ConteoBootcamp(2L, 3L)));
+        // el bootcamp 5 ya no existe en bootcamp-service
+        when(bootcampGateway.consultarPeriodos(List.of(5L, 2L))).thenReturn(Flux.just(periodo(2L, "2027-03-01", 30)));
+        when(inscripcionRepository.findIdsPersonaByBootcamp(2L)).thenReturn(Flux.just(7L));
+        when(personaRepository.findAllByIds(List.of(7L))).thenReturn(Flux.just(persona()));
+
+        StepVerifier.create(inscripcionUseCase.consultarMasInscrito())
+                .assertNext(resultado -> assertEquals(2L, resultado.getIdBootcamp()))
+                .verifyComplete();
+    }
+
+    @Test
+    void consultarMasInscrito_deberiaFallar_cuandoNoHayInscripciones() {
+        when(inscripcionRepository.contarPorBootcamp()).thenReturn(Flux.empty());
+
+        StepVerifier.create(inscripcionUseCase.consultarMasInscrito())
+                .expectError(SinInscripcionesException.class)
+                .verify();
+
+        verify(bootcampGateway, never()).consultarPeriodos(any());
+    }
+
+    @Test
+    void consultarMasInscrito_deberiaFallar_cuandoTodosLosBootcampsInscritosFueronEliminados() {
+        when(inscripcionRepository.contarPorBootcamp()).thenReturn(Flux.just(new ConteoBootcamp(5L, 2L)));
+        when(bootcampGateway.consultarPeriodos(List.of(5L))).thenReturn(Flux.empty());
+
+        StepVerifier.create(inscripcionUseCase.consultarMasInscrito())
+                .expectError(SinInscripcionesException.class)
+                .verify();
+    }
+
+    @Test
+    void consultarMasInscrito_deberiaFallar_cuandoBootcampServiceNoResponde() {
+        when(inscripcionRepository.contarPorBootcamp()).thenReturn(Flux.just(new ConteoBootcamp(5L, 2L)));
+        when(bootcampGateway.consultarPeriodos(any())).thenReturn(Flux.error(new BootcampServicioNoDisponibleException()));
+
+        StepVerifier.create(inscripcionUseCase.consultarMasInscrito())
+                .expectError(BootcampServicioNoDisponibleException.class)
+                .verify();
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.bootcamp.persona.api.config;
 
 import com.bootcamp.persona.api.handler.PersonaHandler;
+import com.bootcamp.persona.api.mapper.IInscritosResponseMapper;
 import com.bootcamp.persona.api.mapper.IPersonaRequestMapper;
 import com.bootcamp.persona.api.router.PersonaRouterRest;
 import com.bootcamp.persona.usecase.inscripcion.InscripcionUseCase;
@@ -28,6 +29,9 @@ class ConfigTest {
 
     @MockitoBean
     private IPersonaRequestMapper personaRequestMapper;
+
+    @MockitoBean
+    private IInscritosResponseMapper inscritosResponseMapper;
 
     @Autowired
     private WebTestClient webTestClient;

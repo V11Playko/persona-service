@@ -9,6 +9,9 @@ import com.bootcamp.persona.model.exception.ChoqueFechasException;
 import com.bootcamp.persona.model.exception.LimiteInscripcionesException;
 import com.bootcamp.persona.model.exception.PersonaNoExisteException;
 import com.bootcamp.persona.model.exception.YaInscritoException;
+import com.bootcamp.persona.model.exception.SinInscripcionesException;
+import com.bootcamp.persona.model.inscripcion.BootcampInscritos;
+import com.bootcamp.persona.model.inscripcion.ConteoBootcamp;
 import com.bootcamp.persona.model.inscripcion.Inscripcion;
 import com.bootcamp.persona.model.inscripcion.gateways.InscripcionRepository;
 import com.bootcamp.persona.model.persona.Persona;
@@ -23,6 +26,7 @@ import reactor.util.context.ContextView;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 public class InscripcionUseCase {
@@ -47,6 +51,33 @@ public class InscripcionUseCase {
     public Mono<List<Long>> consultar(String correo) {
         return buscarPersona(correo)
                 .flatMap(persona -> inscripcionRepository.findIdsBootcampByPersona(persona.getId()).collectList());
+    }
+
+    // HU09: bootcamp con mas personas inscritas, ignorando los que ya fueron eliminados
+    public Mono<BootcampInscritos> consultarMasInscrito() {
+        return inscripcionRepository.contarPorBootcamp()
+                .collectList()
+                .flatMap(conteos -> conteos.isEmpty()
+                        ? Mono.<BootcampInscritos>error(new SinInscripcionesException())
+                        : primeroExistente(conteos));
+    }
+
+    private Mono<BootcampInscritos> primeroExistente(List<ConteoBootcamp> conteos) {
+        return bootcampGateway.consultarPeriodos(conteos.stream().map(ConteoBootcamp::getIdBootcamp).toList())
+                .map(PeriodoBootcamp::getIdBootcamp)
+                .collect(Collectors.toSet())
+                .flatMap(existentes -> conteos.stream()
+                        .filter(conteo -> existentes.contains(conteo.getIdBootcamp()))
+                        .findFirst()
+                        .map(conteo -> personasDe(conteo.getIdBootcamp()))
+                        .orElseGet(() -> Mono.error(new SinInscripcionesException())));
+    }
+
+    private Mono<BootcampInscritos> personasDe(Long idBootcamp) {
+        return inscripcionRepository.findIdsPersonaByBootcamp(idBootcamp)
+                .collectList()
+                .flatMap(ids -> personaRepository.findAllByIds(ids).collectList())
+                .map(personas -> new BootcampInscritos(idBootcamp, personas));
     }
 
     private Mono<Void> validarEInscribir(Persona persona, List<Long> actuales, List<Long> nuevos) {
