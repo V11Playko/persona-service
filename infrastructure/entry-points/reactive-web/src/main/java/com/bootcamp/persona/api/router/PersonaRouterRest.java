@@ -20,7 +20,7 @@ import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
 import static com.bootcamp.persona.api.config.Constants.PERSONAS_BOOTCAMPS_PATH;
-import static com.bootcamp.persona.api.config.Constants.PERSONAS_MAS_INSCRITO_PATH;
+import static com.bootcamp.persona.api.config.Constants.INSCRIPCIONES_MAS_INSCRITO_PATH;
 import static com.bootcamp.persona.api.config.Constants.PERSONAS_PATH;
 import static org.springframework.web.reactive.function.server.RequestPredicates.GET;
 import static org.springframework.web.reactive.function.server.RequestPredicates.POST;
@@ -83,7 +83,7 @@ public class PersonaRouterRest {
                                             content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
                             })),
             @RouterOperation(
-                    path = PERSONAS_MAS_INSCRITO_PATH,
+                    path = INSCRIPCIONES_MAS_INSCRITO_PATH,
                     method = RequestMethod.GET,
                     beanClass = PersonaHandler.class,
                     beanMethod = "consultarBootcampMasInscrito",
@@ -104,6 +104,6 @@ public class PersonaRouterRest {
         return route(POST(PERSONAS_PATH), personaHandler::registrarPersona)
                 .andRoute(POST(PERSONAS_BOOTCAMPS_PATH), personaHandler::inscribirEnBootcamps)
                 .andRoute(GET(PERSONAS_BOOTCAMPS_PATH), personaHandler::consultarMisBootcamps)
-                .andRoute(GET(PERSONAS_MAS_INSCRITO_PATH), personaHandler::consultarBootcampMasInscrito);
+                .andRoute(GET(INSCRIPCIONES_MAS_INSCRITO_PATH), personaHandler::consultarBootcampMasInscrito);
     }
 }

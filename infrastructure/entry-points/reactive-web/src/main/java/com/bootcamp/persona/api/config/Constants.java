@@ -7,7 +7,7 @@ public final class Constants {
 
     public static final String PERSONAS_PATH = "/api/v1/personas";
     public static final String PERSONAS_BOOTCAMPS_PATH = PERSONAS_PATH + "/bootcamps";
-    public static final String PERSONAS_MAS_INSCRITO_PATH = PERSONAS_BOOTCAMPS_PATH + "/mas-inscrito";
+    public static final String INSCRIPCIONES_MAS_INSCRITO_PATH = "/api/v1/inscripciones/bootcamps/mas-inscrito";
     public static final String CLAIM_EMAIL = "email";
 
     public static final String NOMBRE_OBLIGATORIO_MESSAGE = "El nombre de la persona es obligatorio";
